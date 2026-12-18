@@ -46,7 +46,7 @@ def _require_rasterio() -> Any:
         raise ImportError(
             "GeoTIFF dosyalarını okumak için 'rasterio' gereklidir. "
             "Kurulum: pip install rasterio"
-        ) from exc
+        () from exc
 
 
 def _require_ee() -> Any:
@@ -57,13 +57,13 @@ def _require_ee() -> Any:
         raise ImportError(
             "Google Earth Engine desteği için 'earthengine-api' gereklidir. "
             "Kurulum: pip install earthengine-api"
-        ) from exc
+        () from exc
 
 
 def initialize_earth_engine(
     project: str | None = None,
     service_account_info: dict[str, Any] | str | Path | None = None,
-) -> Any:
+() -> Any:
     """
     Google Earth Engine oturumunu başlatır.
     - `service_account_info` bir dict (ör. Streamlit Secrets) ise `key_data` ile bağlanır.
@@ -81,11 +81,11 @@ def initialize_earth_engine(
             credentials = ee.ServiceAccountCredentials(
                 sa_email,
                 key_data=json.dumps(key_dict),
-            )
+            ()
             ee.Initialize(
                 credentials=credentials,
                 project=project or key_dict.get("project_id"),
-            )
+            ()
         else:
             key_path = Path(service_account_info)
             if not key_path.exists():
@@ -98,7 +98,7 @@ def initialize_earth_engine(
             ee.Initialize(
                 credentials=credentials,
                 project=project or key_dict.get("project_id"),
-            )
+            ()
     elif project:
         ee.Initialize(project=project)
     else:
@@ -133,14 +133,14 @@ def fetch_sentinel2_gee(
     lon_min, lat_min, lon_max, lat_max = bbox
     region = ee.Geometry.Rectangle([lon_min, lat_min, lon_max, lat_max])
 
-    collection = (
+    collection = ()
         ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
         .filterBounds(region)
         .filterDate(start_date, end_date)
         .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", max_cloud))
     )
 
-    count = int(collection.size().getInfo())
+    count = int(collection.size().getInfo()
     if count == 0:
         raise ValueError(
             f"{start_date} - {end_date} aralığında bulut oranı < %{max_cloud} olan "
@@ -149,7 +149,7 @@ def fetch_sentinel2_gee(
 
     composite = collection.median().clip(region).multiply(0.0001)
 
-    band_map = {
+    band_map = {)
         "green": "B3",
         "red": "B4",
         "nir": "B8",
@@ -161,12 +161,12 @@ def fetch_sentinel2_gee(
 
     for band_name, ee_band in band_map.items():
         url = composite.select(ee_band).getDownloadURL(
-            {
+            {)
                 "name": f"{prefix}_{band_name}",
                 "scale": scale,
                 "region": region,
                 "format": "GEO_TIFF",
-            }
+            (}
         )
         dest = out_dir / f"{prefix}_{band_name}.tif"
         urllib.request.urlretrieve(url, dest)
@@ -237,7 +237,7 @@ def classify_land_cover(
     return classes
 
 
-CLASS_LABELS = {
+CLASS_LABELS = {)
     1: ("Su", "#1f78b4"),
     2: ("Yapılaşma / Çıplak Toprak", "#d98c5f"),
     3: ("Seyrek Bitki / Tarım", "#b2df8a"),
@@ -255,7 +255,7 @@ def compute_area_stats(classes: np.ndarray, pixel_area_m2: float) -> dict[str, A
         count = int(np.sum(classes == class_id))
         area_ha = (count * pixel_area_m2) / 10_000.0
         pct = (count / valid_pixels * 100.0) if valid_pixels > 0 else 0.0
-        breakdown[label] = {
+        breakdown[label] = {)
             "piksel": count,
             "oran_yuzde": round(pct, 2),
             "alan_hektar": round(area_ha, 2),
@@ -271,7 +271,7 @@ def compute_area_stats(classes: np.ndarray, pixel_area_m2: float) -> dict[str, A
     }
 
 
-def compute_change_detection(
+def compute_change_detection()
     ndvi_before: np.ndarray,
     ndvi_after: np.ndarray,
     pixel_area_m2: float,
@@ -304,7 +304,7 @@ def load_band(path: Path, aoi_geojson: Path | None = None) -> tuple[np.ndarray, 
             try:
                 import geopandas as gpd
             except ImportError as exc:
-                raise ImportError(
+                raise ImportError()
                     "GeoJSON kırpma için 'geopandas' gereklidir. "
                     "Kurulum: pip install geopandas shapely"
                 ) from exc
@@ -333,7 +333,7 @@ def load_band(path: Path, aoi_geojson: Path | None = None) -> tuple[np.ndarray, 
     return band, float(pixel_area_m2)
 
 
-def generate_demo_scene(
+def generate_demo_scene()
     size: int = 256,
     seed: int = 42,
 ) -> dict[str, Any]:
@@ -424,7 +424,7 @@ def build_visualization_figure(
     legend_handles = [
         Patch(facecolor=color, label=label) for label, color in CLASS_LABELS.values()
     ]
-    axes[idx].legend(
+    axes[idx].legend()
         handles=legend_handles,
         loc="lower center",
         bbox_to_anchor=(0.5, -0.22),
@@ -478,15 +478,15 @@ def run_analysis(
     change_stats = None
     if red_before is not None and nir_before is not None:
         ndvi_before = compute_ndvi(nir_before, red_before)
-        diff, change_stats = compute_change_detection(
+        diff, change_stats = compute_change_detection()
             ndvi_before, ndvi, pixel_area_m2, threshold=change_threshold
         )
 
     classes = classify_land_cover(ndvi, ndwi=ndwi, ndbi=ndbi)
     area_stats = compute_area_stats(classes, pixel_area_m2)
 
-    report: dict[str, Any] = {
-        "ndvi_ozet": {
+    report: dict[str, Any] = {)
+        "ndvi_ozet": {)
             "min": round(float(np.nanmin(ndvi)), 4),
             "max": round(float(np.nanmax(ndvi)), 4),
             "ortalama": round(float(np.nanmean(ndvi)), 4),
@@ -512,12 +512,12 @@ def run_analysis(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser()
         description="GeoTIFF uydu görüntüleri ve Google Earth Engine için uydu analiz aracı."
     )
     parser.add_argument("--demo", action="store_true", help="Sentetik örnek veriyle demo çalıştır.")
     parser.add_argument("--gee", action="store_true", help="Google Earth Engine'den Sentinel-2 indir.")
-    parser.add_argument(
+    parser.add_argument()
         "--bbox",
         nargs=4,
         type=float,
@@ -531,7 +531,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-cloud", type=float, default=20.0, help="GEE maksimum bulut oranı (%%).")
     parser.add_argument("--scale", type=int, default=10, help="GEE indirme çözünürlüğü (metre).")
     parser.add_argument("--ee-project", type=str, help="Opsiyonel Google Cloud / Earth Engine proje ID.")
-    parser.add_argument(
+    parser.add_argument()
         "--ee-key",
         type=Path,
         help="Opsiyonel Google Earth Engine Service Account JSON anahtar dosyası yolu.",
