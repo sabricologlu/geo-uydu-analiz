@@ -1,4 +1,3 @@
-```python
 #!/usr/bin/env python3
 """
 Streamlit Geo Satellite Map Analyzer
@@ -272,4 +271,3 @@ if run_clicked:
         st.error(f"Hata oluştu: {exc}")
 else:
     st.info("Sol panelden bir veri kaynağı seçip **Analizi Çalıştır** butonuna tıklayın.")
-```
